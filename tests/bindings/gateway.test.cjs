@@ -3,17 +3,18 @@
 // `Secrets` capabilities, checking the request it sends and how it reads the
 // processor's answers: the edge cases easiest to pin down in TypeScript.
 //
-// Run after `bynk test .`, which compiles the project to out-js/:
+// Run after `bynk test .`, which compiles the project to out/out-js/:
 //
 //   bynk test . && node --test tests/bindings/*.test.cjs
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
 
-const outJs = path.join(__dirname, "..", "..", "out-js");
+const outJs = path.join(__dirname, "..", "..", "out", "out-js");
 const { HttpGateway } = require(path.join(outJs, "shop", "gateway.binding.js"));
 const { GatewayError } = require(path.join(outJs, "shop", "gateway.js"));
 const { Method, FetchError } = require(path.join(outJs, "bynk.js"));
+const { __bynkSecret: Secret } = require(path.join(outJs, "__bynk_runtime", "secret.js"));
 const { Ok, Err, Some, None } = require(path.join(outJs, "__bynk_runtime", "result.js"));
 
 // A gateway over fake capabilities: `secrets` is the environment, `answer` is
@@ -23,7 +24,7 @@ function gateway(secrets, answer) {
   const deps = {
     Secrets: {
       async get(name) {
-        return name in secrets ? Some(secrets[name]) : None;
+        return name in secrets ? Some(Secret(secrets[name])) : None;
       },
     },
     Fetch: {
@@ -51,7 +52,8 @@ test("the request is a POST to /v1/authorisations, keyed by the order", async ()
   const req = sent[0];
   assert.equal(req.method, Method.Post);
   assert.equal(req.url, "https://api.processor.example/v1/authorisations");
-  assert.deepEqual(req.authorization, Some("Bearer sk_test_123"));
+  assert.equal(req.authorization.tag, "Some");
+  assert.equal(req.authorization.value.reveal(), "Bearer sk_test_123");
   assert.deepEqual(req.contentType, Some("application/json"));
   assert.equal(req.headers.get("idempotency-key"), "o1");
   assert.equal(req.body.tag, "Some");

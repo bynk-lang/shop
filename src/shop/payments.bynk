@@ -29,7 +29,9 @@ configuration: `PAYMENTS_PROCESSOR=fake` (tests and `bynk dev`) charges with
 the `shop.gateway` adapter. Unset falls through to the real processor, so a
 deployment that forgets the setting fails closed (no API key, `Unavailable`)
 rather than approving every charge. Failing closed is quiet from outside, a
-`503` and nothing more, so it is logged.
+`503` and nothing more, so it is logged. The setting is a `Secret`, which is
+opaque and cannot be matched against a literal, so it is compared with
+`matches`.
 ---
 provides Processor = CardProcessor given Gateway, Logger, Secrets {
 	fn charge(reference: String, cents: Int) -> Effect[Result[String, PayError]] {
@@ -38,19 +40,18 @@ provides Processor = CardProcessor given Gateway, Logger, Secrets {
 			Some(s) => s.matches("fake"),
 			None => false,
 		}
-		match fake {
-			true => fakeCharge(reference, cents),
-			false => {
-				let r <- Gateway.authorise(reference, cents)
-				match r {
-					Ok(id) => Ok(id),
-					Err(GatewayError.Declined) => Err(PayError.Declined),
-					Err(_) => {
-						let _ <- Logger.error("processor unavailable for \(reference)")
-						Err(PayError.Unavailable)
-					},
-				}
-			},
+		if fake {
+			fakeCharge(reference, cents)
+		} else {
+			let r <- Gateway.authorise(reference, cents)
+			match r {
+				Ok(id) => Ok(id),
+				Err(GatewayError.Declined) => Err(PayError.Declined),
+				Err(_) => {
+					let _ <- Logger.error("processor unavailable for \(reference)")
+					Err(PayError.Unavailable)
+				},
+			}
 		}
 	}
 }
