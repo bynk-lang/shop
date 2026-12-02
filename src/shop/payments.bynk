@@ -34,9 +34,13 @@ rather than approving every charge. Failing closed is quiet from outside, a
 provides Processor = CardProcessor given Gateway, Logger, Secrets {
 	fn charge(reference: String, cents: Int) -> Effect[Result[String, PayError]] {
 		let which <- Secrets.get("PAYMENTS_PROCESSOR")
-		match which {
-			Some("fake") => fakeCharge(reference, cents),
-			_ => {
+		let fake = match which {
+			Some(s) => s.matches("fake"),
+			None => false,
+		}
+		match fake {
+			true => fakeCharge(reference, cents),
+			false => {
 				let r <- Gateway.authorise(reference, cents)
 				match r {
 					Ok(id) => Ok(id),

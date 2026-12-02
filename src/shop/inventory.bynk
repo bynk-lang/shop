@@ -215,8 +215,8 @@ time, not the clock, so a late run releases the same holds an on-time one
 would have.
 ---
 service sweeper from cron {
-	on schedule("*/5 * * * *") (at: Int) -> Effect[Result[(), String]] given Logger {
-		let cutoff = Instant.fromEpochMillis(at) - holdFor()
+	on schedule("*/5 * * * *") (at: Instant) -> Effect[Result[(), String]] given Logger {
+		let cutoff = at - holdFor()
 		let skus <- Catalogue("all").all()
 		let units <- skus.foldEff(0, (n, sku) => {
 			let u <- Inventory(sku).releaseStale(cutoff)
@@ -243,7 +243,7 @@ counts a delivery by its id and never stocks it twice. The producer is the
 warehouse's own Worker, so nothing in this repository sends to the queue.
 ---
 service deliveries from queue("stock-deliveries") {
-	on message(d: Delivery) -> Effect[QueueResult] {
+	on message(d: Delivery) -> Effect[QueueResult] by Producer {
 		let _ <- Catalogue("all").add(d.sku)
 		let _ <- Inventory(d.sku).receive(d.id, d.qty)
 		Ack
