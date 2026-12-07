@@ -73,7 +73,7 @@ payment's status is a `409`, and the processor retries it.
 
 Every route but the stock ones needs a bearer token (HS256, signed with
 `AUTH_JWT_SECRET`) whose `sub` is the caller. The stock routes and the ledger
-need a token with an `admin` claim.
+need a token with the claim `"admin": true` (a JSON boolean).
 
 | Route | Who | What |
 | --- | --- | --- |

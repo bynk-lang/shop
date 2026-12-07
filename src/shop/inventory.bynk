@@ -180,11 +180,10 @@ service restock {
 }
 
 service reserve {
-	on call(
-		sku: Sku,
-		order: OrderId,
-		qty: Quantity
-	) -> Effect[Result[(), StockError]] by c: Caller {
+	on call(sku: Sku, order: OrderId, qty: Quantity)
+		-> Effect[Result[(), StockError]]
+		by c: Caller
+	{
 		Inventory(sku).reserve(order, qty)
 	}
 }

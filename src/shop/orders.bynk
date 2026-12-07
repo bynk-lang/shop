@@ -14,10 +14,10 @@ type CustomerId = String where NonEmpty
 actor Customer { auth = Bearer(secret = "AUTH_JWT_SECRET"), identity = CustomerId }
 
 ---
-A customer whose token also carries the `admin` claim. Not logged in is
+A customer whose token also carries `"admin": true`. Not logged in is
 `401`; logged in but not an admin is `403`.
 ---
-actor Admin = Customer where hasClaim("admin")
+actor Admin = Customer where claims.getBool("admin") == Some(true)
 
 ---
 Facts other contexts can react to. The ledger subscribes; orders neither knows
@@ -214,10 +214,11 @@ fn shown(id: OrderId, o: Snapshot, who: String) -> Option[OrderView] {
 }
 
 service api from http {
-	on PUT("/orders/:id") (
-		id: OrderId,
-		body: OrderLine
-	) -> Effect[HttpResult[OrderView]] by c: Customer given Events, Logger {
+	on PUT("/orders/:id") (id: OrderId, body: OrderLine)
+		-> Effect[HttpResult[OrderView]]
+		by c: Customer
+		given Events, Logger
+	{
 		match total(body) {
 			Err(_) => UnprocessableEntity("the order comes to more than 100,000.00"),
 			Ok(t) => {
@@ -295,9 +296,11 @@ service api from http {
 		}
 	}
 
-	on POST("/orders/:id/cancel") (
-		id: OrderId
-	) -> Effect[HttpResult[OrderView]] by c: Customer given Events {
+	on POST("/orders/:id/cancel") (id: OrderId)
+		-> Effect[HttpResult[OrderView]]
+		by c: Customer
+		given Events
+	{
 		let o <- Order(id).view()
 		match shown(id, o, c.identity) {
 			None => NotFound,
@@ -332,9 +335,10 @@ service api from http {
 		Ok(level)
 	}
 
-	on GET("/stock/:sku") (
-		sku: Sku
-	) -> Effect[HttpResult[Availability]] by who: Customer | Visitor {
+	on GET("/stock/:sku") (sku: Sku)
+		-> Effect[HttpResult[Availability]]
+		by who: Customer | Visitor
+	{
 		let level <- Stock.level(sku)
 		match who {
 			Customer(_) => Ok(Left(level)),

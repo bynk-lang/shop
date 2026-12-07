@@ -8,7 +8,7 @@ type StaffId = String where NonEmpty
 
 actor Staff { auth = Bearer(secret = "AUTH_JWT_SECRET"), identity = StaffId }
 
-actor Admin = Staff where hasClaim("admin")
+actor Admin = Staff where claims.getBool("admin") == Some(true)
 
 type Totals = {
 	orders: Int,

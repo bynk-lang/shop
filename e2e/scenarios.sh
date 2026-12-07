@@ -19,15 +19,10 @@ whsecret="${PAYMENTS_WEBHOOK_SECRET:?set PAYMENTS_WEBHOOK_SECRET}"
 
 b64() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
 
-# token <subject> [admin]: an HS256 bearer token, as the Customer and Admin
-# actors verify it.
+# token <subject> [admin claim, as JSON]: an HS256 bearer token, as the Customer
+# and Admin actors verify it.
 token() {
-  local claims
-  if [ "${2:-}" = admin ]; then
-    claims="{\"sub\":\"$1\",\"admin\":true,\"exp\":4102444800}"
-  else
-    claims="{\"sub\":\"$1\",\"exp\":4102444800}"
-  fi
+  local claims="{\"sub\":\"$1\",${2:+\"admin\":$2,}\"exp\":4102444800}"
   local h p s
   h=$(printf '{"alg":"HS256","typ":"JWT"}' | b64)
   p=$(printf '%s' "$claims" | b64)
@@ -37,7 +32,10 @@ token() {
 
 alice=$(token alice)
 bob=$(token bob)
-admin=$(token root admin)
+admin=$(token root true)
+# Truthy, but not the boolean `true`, so neither is an admin.
+stringly=$(token mallory '"true"')
+numeric=$(token mallory 1)
 
 # call <token|-> <method> <url> [json]: print "<status> <body>".
 call() {
@@ -74,6 +72,13 @@ expect 200 1 "$r"
 echo "authentication: no token is 401, a customer on an admin route is 403"
 expect 401 "" "$(call - PUT "$orders/orders/x" '{"sku":"widget","qty":1,"cents":100}')"
 expect 403 "" "$(call "$alice" PUT "$orders/stock/widget" '{"qty":10}')"
+expect 403 "" "$(call "$alice" GET "$ledger/totals")"
+
+echo "only the boolean true makes an admin: \"true\" and 1 are 403"
+for tok in "$stringly" "$numeric"; do
+  expect 403 "" "$(call "$tok" PUT "$orders/stock/widget" '{"qty":10}')"
+  expect 403 "" "$(call "$tok" GET "$ledger/totals")"
+done
 
 echo "an admin stocks 10 widgets"
 expect 200 10 "$(call "$admin" PUT "$orders/stock/widget" '{"qty":10}')"
