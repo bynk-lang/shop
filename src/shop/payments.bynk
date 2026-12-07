@@ -170,10 +170,11 @@ Authorise a charge for an order, and record the payment so the processor's
 webhooks have something to update. `amount` is what the whole order comes to.
 ---
 service authorise {
-	on call(
-		order: OrderId,
-		amount: Cents
-	) -> Effect[Result[String, PayError]] by c: Caller given Processor {
+	on call(order: OrderId, amount: Cents)
+		-> Effect[Result[String, PayError]]
+		by c: Caller
+		given Processor
+	{
 		let reference = orderRef(order)
 		let r <- Processor.charge(reference, amount)
 		match r {
@@ -213,9 +214,10 @@ type WebhookEvent = {
 }
 
 service webhooks from http {
-	on POST("/webhooks/processor") (
-		body: WebhookEvent
-	) -> Effect[HttpResult[String]] by ProcessorHook {
+	on POST("/webhooks/processor") (body: WebhookEvent)
+		-> Effect[HttpResult[String]]
+		by ProcessorHook
+	{
 		let r <- Payment(body.payment).notify(Notice { id: body.id, event: body.event })
 		match r {
 			Ok(s) => Ok(label(s)),
