@@ -137,7 +137,9 @@ state it.
   with `deliveries.message(…)`: `stock-deliveries` is fed by the warehouse's own
   Worker, so nothing in this repository sends to it.
 - **Contracts** (`ensures` on `total` and `fakeCharge`) are checked at every
-  call in a test build, and `bynk test` also generates inputs and attacks them.
+  call in a test build. `bynk test` also generates inputs and attacks
+  `fakeCharge`'s; `total`'s are exercised by the `OrderLine` properties below
+  (see "What Bynk can't do for this yet").
 - **Properties** (`property … for all`) state claims over every order line: a
   smaller order is accepted whenever a larger one is, and the sku does not
   change the total.
@@ -223,6 +225,12 @@ the tests and noted where it is:
   `available` but not the `Map` of holds, so the inventory's history
   properties are about which handlers move `available`, not about the stock
   on hand being conserved.
+- **The runner doesn't attack a contract on a function that takes a record.**
+  `total` takes an `OrderLine`, so the run has a `contract fakeCharge` line
+  and no `contract total`, and nothing says why. `total`'s `ensures` are
+  checked at the calls the tests make, and the `OrderLine` properties make
+  those calls with generated lines
+  ([bynk#5214](https://github.com/bynk-lang/bynk/issues/5214)).
 - **An observation after `within` times out can hang.** When the stub that
   makes it time out is one provider down (`Gateway`, under `CardProcessor`),
   a following `expect Logger.error called …` never finishes, so the late
