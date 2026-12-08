@@ -7,7 +7,7 @@ consumes bynk.cloudflare { SqlError }
 // The read model failing under the subscriber. In a file of its own: at
 // v0.915.0 a case-scoped stub of a `D1` operation, in a suite whose helper
 // functions name another context's type, emits TypeScript that does not
-// compile (`Cannot find name 'OrderPlaced'`).
+// compile (`Cannot find name 'OrderPlaced'`; bynk-lang/bynk#5205).
 
 case "a sale that cannot be recorded is logged, and the books still count it" {
 	stub Sales.run(_, _) returns Err(Failed("disk I/O error"))

@@ -226,14 +226,17 @@ the tests and noted where it is:
 - **An observation after `within` times out can hang.** When the stub that
   makes it time out is one provider down (`Gateway`, under `CardProcessor`),
   a following `expect Logger.error called …` never finishes, so the late
-  processor's case checks the answer and leaves the log line unchecked.
+  processor's case checks the answer and leaves the log line unchecked
+  ([bynk#5206](https://github.com/bynk-lang/bynk/issues/5206)).
 - **A case-scoped `D1` stub breaks a suite's helpers.** In a suite whose
   helper functions name another context's type, it emits TypeScript that does
-  not compile, so the read model's failure case has a file of its own.
+  not compile, so the read model's failure case has a file of its own
+  ([bynk#5205](https://github.com/bynk-lang/bynk/issues/5205)).
 - **`--smoke` misses the shop's sku routes.** The suite it writes for
   `shop.ledger` names `Sku` without `uses shop.values`, so it does not check,
   and it writes no suite for `shop.orders`. CI runs the smoke without
-  requiring it to pass until that is fixed.
+  requiring it to pass until that is fixed
+  ([bynk#5204](https://github.com/bynk-lang/bynk/issues/5204)).
 
 ## Deploying
 

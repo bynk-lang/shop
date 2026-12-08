@@ -133,7 +133,8 @@ case "a processor that does not answer in time is unavailable" {
 	expect r is Err(PayError.Unavailable)
 	// Not yet `expect Logger.error called once with msg == "processor timed out for
 	// o1"`: at v0.915.0 an observation after `within` has timed out on a stub one
-	// provider down (`Gateway`, under `CardProcessor`) never finishes.
+	// provider down (`Gateway`, under `CardProcessor`) never finishes
+	// (bynk-lang/bynk#5206).
 	let p <- Payment("auth_late").view()
 	expect p.status == "unknown"
 }
