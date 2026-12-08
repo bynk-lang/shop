@@ -52,7 +52,7 @@ type = "Sku"
 default = false
 
 [agents."shop.inventory.Catalogue"]
-version = 1
+version = 2
 floor = 1
 
 [[agents."shop.inventory.Catalogue".shapes]]
@@ -73,6 +73,25 @@ type = "String"
 path = "skus#1"
 type = "String"
 refinement = "String where MinLength(1)"
+
+[[agents."shop.inventory.Catalogue".shapes]]
+version = 2
+additive = true
+
+[[agents."shop.inventory.Catalogue".shapes.fields]]
+name = "skus"
+kind = "Map"
+type = "String, String"
+refinement = 'String, String where Matches("[A-Z]{3}-[0-9]{4}")'
+
+[[agents."shop.inventory.Catalogue".shapes.fields.paths]]
+path = "skus#0"
+type = "String"
+
+[[agents."shop.inventory.Catalogue".shapes.fields.paths]]
+path = "skus#1"
+type = "String"
+refinement = 'String where Matches("[A-Z]{3}-[0-9]{4}")'
 
 [agents."shop.inventory.Inventory"]
 version = 1
@@ -130,7 +149,7 @@ path = "received"
 type = "String"
 
 [agents."shop.ledger.Books"]
-version = 1
+version = 2
 floor = 1
 
 [[agents."shop.ledger.Books".shapes]]
@@ -167,8 +186,34 @@ refinement = "Int"
 path = "units"
 type = "Int"
 
+[[agents."shop.ledger.Books".shapes]]
+version = 2
+additive = false
+
+[[agents."shop.ledger.Books".shapes.fields]]
+name = "totals"
+kind = "Cell"
+type = "{cents: Int, orders: Int, units: Int}"
+refinement = "{cents: Int, orders: Int, units: Int}"
+
+[[agents."shop.ledger.Books".shapes.fields.paths]]
+path = "totals"
+type = "{}"
+
+[[agents."shop.ledger.Books".shapes.fields.paths]]
+path = "totals.cents"
+type = "Int"
+
+[[agents."shop.ledger.Books".shapes.fields.paths]]
+path = "totals.orders"
+type = "Int"
+
+[[agents."shop.ledger.Books".shapes.fields.paths]]
+path = "totals.units"
+type = "Int"
+
 [agents."shop.orders.Order"]
-version = 1
+version = 2
 floor = 1
 
 [[agents."shop.orders.Order".shapes]]
@@ -203,6 +248,79 @@ refinement = "Int where InRange(1, 1000)"
 path = "line?.sku"
 type = "String"
 refinement = "String where MinLength(1)"
+
+[[agents."shop.orders.Order".shapes.fields]]
+name = "owner"
+kind = "Cell"
+type = "String"
+refinement = "String"
+
+[[agents."shop.orders.Order".shapes.fields.paths]]
+path = "owner"
+type = "String"
+
+[[agents."shop.orders.Order".shapes.fields]]
+name = "status"
+kind = "Cell"
+type = "|Cancelled|Opened|Pending|Placed|Rejected"
+refinement = "|Cancelled|Opened|Pending|Placed|Rejected"
+
+[[agents."shop.orders.Order".shapes.fields.paths]]
+path = "status"
+type = "|"
+
+[[agents."shop.orders.Order".shapes.fields.paths]]
+path = "status|Cancelled"
+type = "variant"
+
+[[agents."shop.orders.Order".shapes.fields.paths]]
+path = "status|Opened"
+type = "variant"
+
+[[agents."shop.orders.Order".shapes.fields.paths]]
+path = "status|Pending"
+type = "variant"
+
+[[agents."shop.orders.Order".shapes.fields.paths]]
+path = "status|Placed"
+type = "variant"
+
+[[agents."shop.orders.Order".shapes.fields.paths]]
+path = "status|Rejected"
+type = "variant"
+
+[[agents."shop.orders.Order".shapes]]
+version = 2
+additive = true
+
+[[agents."shop.orders.Order".shapes.fields]]
+name = "line"
+kind = "Cell"
+type = "Option[{cents: Int, qty: Int, sku: String}]"
+refinement = 'Option[{cents: Int where InRange(1, 10000000), qty: Int where InRange(1, 1000), sku: String where Matches("[A-Z]{3}-[0-9]{4}")}]'
+
+[[agents."shop.orders.Order".shapes.fields.paths]]
+path = "line"
+type = "Option"
+
+[[agents."shop.orders.Order".shapes.fields.paths]]
+path = "line?"
+type = "{}"
+
+[[agents."shop.orders.Order".shapes.fields.paths]]
+path = "line?.cents"
+type = "Int"
+refinement = "Int where InRange(1, 10000000)"
+
+[[agents."shop.orders.Order".shapes.fields.paths]]
+path = "line?.qty"
+type = "Int"
+refinement = "Int where InRange(1, 1000)"
+
+[[agents."shop.orders.Order".shapes.fields.paths]]
+path = "line?.sku"
+type = "String"
+refinement = 'String where Matches("[A-Z]{3}-[0-9]{4}")'
 
 [[agents."shop.orders.Order".shapes.fields]]
 name = "owner"

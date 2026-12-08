@@ -1,4 +1,5 @@
-# Format check, type check, and tests, with diagnostics annotated on PRs.
+# Format check, type check, tests, a smoke test of every route and a mutation
+# report, with diagnostics annotated on PRs.
 name: CI
 
 on:
@@ -25,3 +26,23 @@ jobs:
       # the out/out-js/ build that `bynk test` (above) leaves behind.
       - name: Binding tests
         run: node --test tests/bindings/*.test.cjs
+      # Every HTTP route, called with arguments `Val` fabricates: it answers
+      # without a 5xx, refuses a malformed body, and refuses no credential.
+      # Not yet required: at v0.915.0 `--smoke` writes a suite for shop.ledger
+      # that does not check (it names `Sku` without `uses shop.values`) and
+      # none for shop.orders. See the README's "What Bynk can't do for this yet".
+      - name: Smoke test
+        continue-on-error: true
+        run: bynk test . --smoke
+      # Which small changes to src/ no suite notices. A report, not a gate:
+      # `--mutate` exits 0 when mutants survive, and the survivors are listed
+      # in the job summary for a reviewer to judge.
+      - name: Mutation report
+        run: |
+          bynk test . --mutate --mutate-jobs 4 | tee mutation.txt
+          {
+            echo '## Mutation report'
+            echo '```text'
+            sed -n '/^mutation:/,$p' mutation.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

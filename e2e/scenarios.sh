@@ -63,72 +63,74 @@ expect() {
 echo "warming up the bindings"
 r=""
 for _ in $(seq 1 30); do
-  r=$(call "$admin" PUT "$orders/stock/warmup" '{"qty":1}') || true
+  r=$(call "$admin" PUT "$orders/stock/WRM-0001" '{"qty":1}') || true
   [ "${r%% *}" = 200 ] && break
   sleep 1
 done
 expect 200 1 "$r"
 
 echo "authentication: no token is 401, a customer on an admin route is 403"
-expect 401 "" "$(call - PUT "$orders/orders/x" '{"sku":"widget","qty":1,"cents":100}')"
-expect 403 "" "$(call "$alice" PUT "$orders/stock/widget" '{"qty":10}')"
+expect 401 "" "$(call - PUT "$orders/orders/x" '{"sku":"WDG-0001","qty":1,"cents":100}')"
+expect 403 "" "$(call "$alice" PUT "$orders/stock/WDG-0001" '{"qty":10}')"
 expect 403 "" "$(call "$alice" GET "$ledger/totals")"
 
 echo "only the boolean true makes an admin: \"true\" and 1 are 403"
 for tok in "$stringly" "$numeric"; do
-  expect 403 "" "$(call "$tok" PUT "$orders/stock/widget" '{"qty":10}')"
+  expect 403 "" "$(call "$tok" PUT "$orders/stock/WDG-0001" '{"qty":10}')"
   expect 403 "" "$(call "$tok" GET "$ledger/totals")"
 done
 
 echo "an admin stocks 10 widgets"
-expect 200 10 "$(call "$admin" PUT "$orders/stock/widget" '{"qty":10}')"
+expect 200 10 "$(call "$admin" PUT "$orders/stock/WDG-0001" '{"qty":10}')"
 
 echo "anyone can see that widgets are in stock; only a customer sees how many"
-r=$(call - GET "$orders/stock/widget")
+r=$(call - GET "$orders/stock/WDG-0001")
 expect 200 '{"kind":"InStock"}' "$r"
-expect 200 '{"kind":"Left","count":10}' "$(call "$alice" GET "$orders/stock/widget")"
+expect 200 '{"kind":"Left","count":10}' "$(call "$alice" GET "$orders/stock/WDG-0001")"
 
 echo "alice places order o1 for 3 widgets: stock is reserved, the order is placed"
-r=$(call "$alice" PUT "$orders/orders/o1" '{"sku":"widget","qty":3,"cents":2500}')
+r=$(call "$alice" PUT "$orders/orders/o1" '{"sku":"WDG-0001","qty":3,"cents":2500}')
 expect 201 placed "$r"
-expect 200 7 "$(call "$admin" GET "$orders/stock/widget")"
+expect 200 7 "$(call "$admin" GET "$orders/stock/WDG-0001")"
 
-echo "a zero quantity, an empty sku or a price over the limit is a 400, before any handler runs"
-expect 400 '"path":"$.qty"' "$(call "$alice" PUT "$orders/orders/o9" '{"sku":"widget","qty":0,"cents":100}')"
+echo "a zero quantity, a sku that is not a sku code or a price over the limit is a 400, before any handler runs"
+expect 400 '"path":"$.qty"' "$(call "$alice" PUT "$orders/orders/o9" '{"sku":"WDG-0001","qty":0,"cents":100}')"
 expect 400 '"path":"$.sku"' "$(call "$alice" PUT "$orders/orders/o9" '{"sku":"","qty":1,"cents":100}')"
-expect 400 '"path":"$.cents"' "$(call "$alice" PUT "$orders/orders/o9" '{"sku":"widget","qty":1,"cents":10000001}')"
-expect 400 RefinementViolation "$(call "$admin" PUT "$orders/stock/widget" '{"qty":-5}')"
-expect 200 7 "$(call "$admin" GET "$orders/stock/widget")"
+expect 400 '"path":"$.sku"' "$(call "$alice" PUT "$orders/orders/o9" '{"sku":"widget","qty":1,"cents":100}')"
+expect 400 "" "$(call "$admin" GET "$orders/stock/widget")"
+expect 400 '"path":"$.cents"' "$(call "$alice" PUT "$orders/orders/o9" '{"sku":"WDG-0001","qty":1,"cents":10000001}')"
+expect 400 RefinementViolation "$(call "$admin" PUT "$orders/stock/WDG-0001" '{"qty":-5}')"
+expect 200 7 "$(call "$admin" GET "$orders/stock/WDG-0001")"
 expect 404 "" "$(call "$alice" GET "$orders/orders/o9")"
 
 echo "an order whose total is over 100,000.00 is a 422, and reserves nothing"
-expect 422 "100,000.00" "$(call "$alice" PUT "$orders/orders/o8" '{"sku":"widget","qty":1000,"cents":20000}')"
-expect 200 7 "$(call "$admin" GET "$orders/stock/widget")"
+expect 422 "100,000.00" "$(call "$alice" PUT "$orders/orders/o8" '{"sku":"WDG-0001","qty":1000,"cents":20000}')"
+expect 200 7 "$(call "$admin" GET "$orders/stock/WDG-0001")"
 expect 404 "" "$(call "$alice" GET "$orders/orders/o8")"
 
 echo "placing the same id again is refused, and changes nothing"
-expect 409 decided "$(call "$alice" PUT "$orders/orders/o1" '{"sku":"widget","qty":1,"cents":100}')"
-expect 200 7 "$(call "$admin" GET "$orders/stock/widget")"
+expect 409 decided "$(call "$alice" PUT "$orders/orders/o1" '{"sku":"WDG-0001","qty":1,"cents":100}')"
+expect 200 7 "$(call "$admin" GET "$orders/stock/WDG-0001")"
 
 echo "an order belongs to its customer"
 expect 200 alice "$(call "$alice" GET "$orders/orders/o1")"
 expect 404 "" "$(call "$bob" GET "$orders/orders/o1")"
 
 echo "more than is in stock is refused, and the stock invariant holds"
-expect 409 "out of stock" "$(call "$alice" PUT "$orders/orders/o2" '{"sku":"widget","qty":100,"cents":100}')"
-expect 200 7 "$(call "$admin" GET "$orders/stock/widget")"
+expect 409 "out of stock" "$(call "$alice" PUT "$orders/orders/o2" '{"sku":"WDG-0001","qty":100,"cents":100}')"
+expect 200 7 "$(call "$admin" GET "$orders/stock/WDG-0001")"
 
 echo "a declined payment releases the stock it reserved"
-expect 422 declined "$(call "$alice" PUT "$orders/orders/o3" '{"sku":"widget","qty":2,"cents":200000}')"
-expect 200 7 "$(call "$admin" GET "$orders/stock/widget")"
+expect 422 declined "$(call "$alice" PUT "$orders/orders/o3" '{"sku":"WDG-0001","qty":2,"cents":200000}')"
+expect 200 7 "$(call "$admin" GET "$orders/stock/WDG-0001")"
 
 echo "bob places order o4 for 2 widgets"
-expect 201 placed "$(call "$bob" PUT "$orders/orders/o4" '{"sku":"widget","qty":2,"cents":1000}')"
-expect 200 5 "$(call "$admin" GET "$orders/stock/widget")"
+expect 201 placed "$(call "$bob" PUT "$orders/orders/o4" '{"sku":"WDG-0001","qty":2,"cents":1000}')"
+expect 200 5 "$(call "$admin" GET "$orders/stock/WDG-0001")"
 
 echo "alice cancels o1: the stock comes back, and a second cancel is refused"
 expect 200 cancelled "$(call "$alice" POST "$orders/orders/o1/cancel")"
-expect 200 8 "$(call "$admin" GET "$orders/stock/widget")"
+expect 200 8 "$(call "$admin" GET "$orders/stock/WDG-0001")"
 expect 409 "" "$(call "$alice" POST "$orders/orders/o1/cancel")"
 
 echo "the ledger, fed by events, ends with one standing order (o4)"
@@ -147,6 +149,10 @@ if [ "$got" != "$want" ]; then
   echo "::error::ledger totals (orders units cents): expected '$want', got '$got' from: $r"
   exit 1
 fi
+
+echo "the ledger's read model agrees: one standing order of WDG-0001, for 20.00"
+expect 200 '"orders":1,"units":2,"cents":2000' "$(call "$admin" GET "$ledger/sales/WDG-0001")"
+expect 403 "" "$(call "$alice" GET "$ledger/sales/WDG-0001")"
 
 # notify <json> [timestamp] [signature]: POST a webhook notice to payments as
 # the processor sends it, signed over "<timestamp>.<body>" unless a signature
@@ -187,6 +193,6 @@ echo "the stale-reservation sweeper runs an hour from now, and leaves settled st
 at=$(( ($(date +%s) + 3600) * 1000 ))
 r=$(curl -sS -w ' %{http_code}' "$inventory/__scheduled?cron=*/5+*+*+*+*&time=$at")
 expect 200 "" "${r##* } ${r% *}"
-expect 200 8 "$(call "$admin" GET "$orders/stock/widget")"
+expect 200 8 "$(call "$admin" GET "$orders/stock/WDG-0001")"
 
 echo "all scenarios passed"

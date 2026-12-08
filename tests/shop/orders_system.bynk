@@ -6,7 +6,7 @@ suite shop.orders as system {
 	}
 
 	case "an order is placed across three Workers" {
-		let w = skuFrom("widget")
+		let w = skuFrom("WDG-0001")
 		let _ <- api.PUT("/stock/:sku", w, StockRequest { qty: 10 }) by Admin("root")
 		let r <- api.PUT("/orders/:id", orderIdFrom("o1"), OrderLine {
 			sku: w,
