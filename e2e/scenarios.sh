@@ -151,7 +151,15 @@ if [ "$got" != "$want" ]; then
 fi
 
 echo "the ledger's read model agrees: one standing order of WDG-0001, for 20.00"
-expect 200 '"orders":1,"units":2,"cents":2000' "$(call "$admin" GET "$ledger/sales/WDG-0001")"
+# Each subscriber counts the totals before it writes the row, so poll this too.
+r=""
+for _ in $(seq 1 20); do
+  r=$(call "$admin" GET "$ledger/sales/WDG-0001") || true
+  case "$r" in "200 "*'"orders":1,"units":2,"cents":2000'*) break ;; esac
+  sleep 1
+done
+expect 200 '"orders":1,"units":2,"cents":2000' "$r"
+expect 401 "" "$(call - GET "$ledger/sales/WDG-0001")"
 expect 403 "" "$(call "$alice" GET "$ledger/sales/WDG-0001")"
 
 # notify <json> [timestamp] [signature]: POST a webhook notice to payments as

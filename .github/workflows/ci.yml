@@ -39,6 +39,7 @@ jobs:
       # in the job summary for a reviewer to judge.
       - name: Mutation report
         run: |
+          set -o pipefail
           bynk test . --mutate --mutate-jobs 4 | tee mutation.txt
           {
             echo '## Mutation report'
