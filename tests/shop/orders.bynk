@@ -21,15 +21,19 @@ stub Pay.authorise(_, _) returns Ok("auth_1")
 // The order's state machine, driven directly. The `api` service coordinates
 // the other contexts around it; that flow is covered by orders_system.bynk
 // and e2e/scenarios.sh.
+//
+// Each case starts with no agents, so a state-machine case with one order
+// doesn't care what its id is, and says so with `Val[OrderId]`. A case with
+// two orders names two ids, because `Val` gives the same value every time.
 
 case "a new order is pending" {
-	let v <- Order(orderIdFrom("o1")).view()
+	let v <- Order(Val[OrderId]).view()
 	expect v.status == Pending
 	expect v.line is None
 }
 
 case "opening an order records it and moves it to opened" {
-	let id = orderIdFrom("o2")
+	let id = Val[OrderId]
 	let line = OrderLine {
 		sku: skuFrom("WDG-0001"),
 		qty: 3,
@@ -44,7 +48,7 @@ case "opening an order records it and moves it to opened" {
 }
 
 case "an order is decided once: opening it again is refused" {
-	let id = orderIdFrom("o3")
+	let id = Val[OrderId]
 	let _ <- Order(id).open("alice", OrderLine { sku: skuFrom("WDG-0001"), qty: 3, cents: 2500 })
 	let again <- Order(id).open("bob", OrderLine { sku: skuFrom("WDG-0001"), qty: 1, cents: 100 })
 	expect again is Err(_)
@@ -53,7 +57,7 @@ case "an order is decided once: opening it again is refused" {
 }
 
 case "a confirmed order is placed, and can be cancelled once" {
-	let id = orderIdFrom("o4")
+	let id = Val[OrderId]
 	let _ <- Order(id).open("alice", OrderLine { sku: skuFrom("WDG-0001"), qty: 3, cents: 2500 })
 	let _ <- Order(id).confirm()
 	let placed <- Order(id).view()
@@ -65,7 +69,7 @@ case "a confirmed order is placed, and can be cancelled once" {
 }
 
 case "a rejected order cannot be cancelled" {
-	let id = orderIdFrom("o5")
+	let id = Val[OrderId]
 	let _ <- Order(id).open("alice", OrderLine { sku: skuFrom("WDG-0001"), qty: 3, cents: 2500 })
 	let _ <- Order(id).reject()
 	let r <- Order(id).cancel()
@@ -100,7 +104,7 @@ case "a final order stays final: confirming or rejecting it does nothing" {
 }
 
 case "an order that was never placed cannot be cancelled" {
-	let r <- Order(orderIdFrom("o6")).cancel()
+	let r <- Order(Val[OrderId]).cancel()
 	expect r is Err(_)
 }
 
@@ -240,14 +244,13 @@ case "a sku from a request is checked, and the line built from it is valid" {
 
 property "a smaller order is accepted whenever a larger one is" {
 	for all l: OrderLine, more: Quantity where more >= l.qty {
-		expect total(OrderLine { sku: l.sku, qty: more, cents: l.cents }) is Ok(_)
-			implies total(l) is Ok(_)
+		expect total({ ...l, qty: more }) is Ok(_) implies total(l) is Ok(_)
 	}
 }
 
 property "the total does not depend on the sku" {
 	for all l: OrderLine, other: Sku {
-		expect total(l) == total(OrderLine { sku: other, qty: l.qty, cents: l.cents })
+		expect total(l) == total({ ...l, sku: other })
 	}
 }
 
