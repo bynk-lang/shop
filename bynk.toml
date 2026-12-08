@@ -2,3 +2,8 @@
 [project]
 name = "shop"
 version = "0.1.0"
+
+# What `bynk test --mutate` leaves alone. Nothing yet: every survivor is either
+# a gap in the tests or an equivalent mutant worth seeing in the report.
+[test.mutate]
+exclude = []

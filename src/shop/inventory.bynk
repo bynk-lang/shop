@@ -238,12 +238,19 @@ type Delivery = {
 ---
 The warehouse's system announces each delivery on a Cloudflare Queue. The queue
 delivers at least once and retries a message that fails, so the inventory
-counts a delivery by its id and never stocks it twice. The producer is the
-warehouse's own Worker, so nothing in this repository sends to the queue. `by Producer` admits any
-Worker on the account with a producer binding to the queue, which is acceptable
-here because the warehouse's Worker is the only one with such a binding.
+counts a delivery by its id and never stocks it twice. A delivery that still
+fails after the retries goes to `stock-deliveries-dlq` rather than being
+deleted: units that arrived at the warehouse must not vanish from the stock
+unseen. The producer is the warehouse's own Worker, so nothing in this
+repository sends to the queue. `by Producer` admits any Worker on the account
+with a producer binding to the queue, which is acceptable here because the
+warehouse's Worker is the only one with such a binding.
 ---
 service deliveries from queue("stock-deliveries") {
+	delivery {
+		deadLetter: "stock-deliveries-dlq",
+	}
+
 	on message(d: Delivery) -> Effect[QueueResult] by Producer {
 		let _ <- Catalogue("all").add(d.sku)
 		let _ <- Inventory(d.sku).receive(d.id, d.qty)

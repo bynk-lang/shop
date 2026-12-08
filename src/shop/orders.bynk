@@ -72,8 +72,16 @@ type OrderLine = {
 ---
 What the order comes to. The total must itself be a `Cents`, so an order over
 100,000.00 is refused before any stock is reserved or card charged.
+
+The two `ensures` say exactly that, and `bynk test` checks them against
+generated order lines as well as at every call in a test build: the total is
+the product whenever there is one, and an order is refused only when the
+product is too large.
 ---
-fn total(line: OrderLine) -> Result[Cents, OrderError] {
+fn total(line: OrderLine) -> Result[Cents, OrderError]
+	ensures is_the_product: result is Ok(t) implies t == line.qty * line.cents
+	ensures refused_only_when_too_large: result is Err(_) implies line.qty * line.cents > 10000000
+{
 	Ok(Cents.of(line.qty * line.cents)?)
 }
 
