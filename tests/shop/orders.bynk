@@ -22,9 +22,9 @@ stub Pay.authorise(_, _) returns Ok("auth_1")
 // the other contexts around it; that flow is covered by orders_system.bynk
 // and e2e/scenarios.sh.
 //
-// Each case starts with no agents, so a case with one order doesn't care what
-// its id is, and says so with `Val[OrderId]`. A case with two orders names
-// two ids, because `Val` gives the same value every time.
+// Each case starts with no agents, so a state-machine case with one order
+// doesn't care what its id is, and says so with `Val[OrderId]`. A case with
+// two orders names two ids, because `Val` gives the same value every time.
 
 case "a new order is pending" {
 	let v <- Order(Val[OrderId]).view()
