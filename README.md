@@ -123,9 +123,10 @@ state it.
 - **Unit tests** ([`tests/shop`](tests/shop)) drive the agents and services
   in process: stock arithmetic and the refusal that keeps it non-negative
   (`violates available_non_negative`, from a seeded record no handler could
-  reach), holds and the sweeper (with a stubbed `Clock`, `returns each`, and a
-  scheduled time), every transition of the order's state machine, the fake
-  processor's limit, the real path with `Gateway` stubbed, a processor that
+  reach), holds and the sweeper (on the harness clock, moved with `advance Clock`,
+  and a scheduled time), every transition of the order's state machine, the fake
+  processor's limit, the real path with `Gateway` stubbed, the adapter's binding with `Fetch`
+  stubbed (what it makes of each answer the processor's API can give), a processor that
   answers late or never (`after`, `never`, on virtual time), a gateway that
   faults (`faults`), and the payment's webhook transitions and replay guard,
   read from a real notice in [`fixtures/`](fixtures/processor). The orders
