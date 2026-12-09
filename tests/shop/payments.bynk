@@ -27,6 +27,15 @@ case "the limit itself is approved" {
 	expect r is Ok(_)
 }
 
+// No caller can charge nothing: `authorise` takes `Cents`, which starts
+// at 1. The provider takes a plain `Int`, so this reaches it directly, and
+// the fake's `requires` refuses the charge. A case can't claim that
+// refusal by name (bynk-lang/bynk#5274), so it claims the fault.
+case "the fake refuses a charge of nothing" {
+	stub Secrets.get("PAYMENTS_PROCESSOR") returns Some(Secret.of("fake"))
+	expect Processor.charge("o1", 0) faults
+}
+
 // The real processor, through the `shop.gateway` adapter, stubbed at its seam.
 
 case "without the fake, a charge goes to the gateway with the order as its reference" {

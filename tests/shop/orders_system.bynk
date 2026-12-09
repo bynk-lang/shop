@@ -7,9 +7,10 @@ suite shop.orders as system {
 
 	// Against a deployment, state persists between runs: the order id is new
 	// for each run (`run.id` is "local" in process), and the stock is compared
-	// with what the restock left rather than with a fixed level.
+	// with what the restock left rather than with a fixed level. The sku is one
+	// no other suite uses, so no other case moves its stock.
 	case "an order is placed across three Workers" {
-		let w = skuFrom("WDG-0001")
+		let w = skuFrom("TST-0018")
 		let stocked <- api.PUT("/stock/:sku", w, StockRequest { qty: 10 }) by Admin("root")
 		expect stocked is Ok(level)
 		expect Label.of("o1-\(run.id)") is Ok(text)

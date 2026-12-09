@@ -20,6 +20,7 @@ suite shop.inventory as system {
 		let w = skuFrom("WDG-0001")
 		let _ <- shop.inventory.restock(w, 10) by Caller("shop.orders")
 		let _ <- shop.inventory.reserve(w, orderIdFrom("o1"), 4) by Caller("shop.orders")
+		// The hold is made at the epoch; the run is scheduled sixteen minutes on.
 		let r <- sweeper.schedule("*/5 * * * *", Instant.fromEpochMillis(0) + 16.minutes)
 		expect r is Ok(_)
 		let n <- shop.inventory.level(w) by Caller("shop.orders")
