@@ -4,7 +4,8 @@ consumes bynk { Fetch, FetchError, Response }
 
 // The adapter on its own, with `Fetch` stubbed at its seam: what the binding
 // makes of each answer the processor can give. The payments suite stubs
-// `Gateway` itself, one seam up, and never reaches this code.
+// `Gateway` itself, one seam up, and never reaches this code. The request the
+// binding sends is checked in TypeScript, in `tests/bindings/gateway.test.cjs`.
 //
 // Not yet `expect Fetch.send never called` or `called once with …`: at
 // v0.915.0 an observation in an adapter's suite emits TypeScript that does
@@ -42,15 +43,29 @@ case "a 402 is a declined card" {
 	expect r is Err(GatewayError.Declined)
 }
 
-case "an answer the binding cannot read is unavailable, not declined" {
+case "a server error is unavailable, not declined" {
 	env {
 		PAYMENTS_API_KEY = "sk_test"
 	}
-	stub Fetch.send(_) returns each [Ok(answer(200, "<html>")), Ok(answer(500, "")), Err(FetchError.Network)]
-	let a <- Gateway.authorise("o1", 2500)
-	expect a is Err(GatewayError.Unavailable)
-	let b <- Gateway.authorise("o1", 2500)
-	expect b is Err(GatewayError.Unavailable)
-	let c <- Gateway.authorise("o1", 2500)
-	expect c is Err(GatewayError.Unavailable)
+	stub Fetch.send(_) returns Ok(answer(500, ""))
+	let r <- Gateway.authorise("o1", 2500)
+	expect r is Err(GatewayError.Unavailable)
+}
+
+case "a network failure is unavailable" {
+	env {
+		PAYMENTS_API_KEY = "sk_test"
+	}
+	stub Fetch.send(_) returns Err(FetchError.Network)
+	let r <- Gateway.authorise("o1", 2500)
+	expect r is Err(GatewayError.Unavailable)
+}
+
+case "a success the binding cannot read is unavailable" {
+	env {
+		PAYMENTS_API_KEY = "sk_test"
+	}
+	stub Fetch.send(_) returns Ok(answer(200, "<html>"))
+	let r <- Gateway.authorise("o1", 2500)
+	expect r is Err(GatewayError.Unavailable)
 }
