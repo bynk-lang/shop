@@ -7,11 +7,11 @@ version = "0.1.0"
 # gap in the tests or an equivalent mutant worth seeing in the report.
 #
 # Four mutants survive, and all are equivalent. Each weakens a promise the
-# code keeps with room to spare: an `ensures` of `total` or `fakeCharge`, or
-# `line_is_fixed_once_opened`'s consequent. No passing case can make a weaker
-# `ensures` fail, and no handler comes near the transition, so no `violates`
-# case can be written for it. `exclude` names whole declarations, and
-# excluding these would drop their bodies' mutants, which are the useful ones
-# (bynk-lang/bynk#5269).
+# code keeps with room to spare: an `ensures` of `total` or `fakeCharge`,
+# or `line_is_fixed_once_opened`'s consequent. No passing case can make a
+# weaker `ensures` fail, and no handler comes near the transition, so no
+# `violates` case can be written for it. `exclude` names whole
+# declarations, and excluding these would drop their bodies' mutants,
+# which are the useful ones (bynk-lang/bynk#5269).
 [test.mutate]
 exclude = []
