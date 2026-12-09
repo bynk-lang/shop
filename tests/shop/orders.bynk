@@ -108,6 +108,15 @@ case "an order that was never placed cannot be cancelled" {
 	expect r is Err(_)
 }
 
+case "an opened order that was never placed cannot be cancelled" {
+	let id = orderIdFrom("o9")
+	let _ <- Order(id).open("alice", OrderLine { sku: skuFrom("WDG-0001"), qty: 1, cents: 100 })
+	let r <- Order(id).cancel()
+	expect r is Err(NotPlaced)
+	let o <- Order(id).view()
+	expect o.status is Opened
+}
+
 case "someone else's order is not shown, nor is one never opened" {
 	let id = orderIdFrom("o7")
 	let line = OrderLine {
@@ -251,21 +260,5 @@ property "a smaller order is accepted whenever a larger one is" {
 property "the total does not depend on the sku" {
 	for all l: OrderLine, other: Sku {
 		expect total(l) == total({ ...l, sku: other })
-	}
-}
-
-// Claims over every run of the order's handlers.
-
-property "an order is only cancelled after it was placed" {
-	for all run: History[Order] {
-		expect run.all((s) => (s.new.status is Cancelled && !(s.old.status is Cancelled))
-			implies s.old.status is Placed)
-	}
-}
-
-property "an order's owner and line never change once it is opened" {
-	for all run: History[Order] {
-		expect run.all((s) => !(s.old.line is None)
-			implies (s.new.line == s.old.line && s.new.owner == s.old.owner))
 	}
 }

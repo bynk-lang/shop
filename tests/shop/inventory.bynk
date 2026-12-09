@@ -197,8 +197,39 @@ property "only a restock, a delivery or a release puts stock back" {
 	}
 }
 
+// At v0.915.0 a run's calls are drawn independently, so a generated `commit`
+// or `release` almost never names an order an earlier `reserve` held, and
+// takes its `None` branch (bynk-lang/bynk#5262). The case "a committed hold is
+// sold: releasing it afterwards returns nothing" covers the held branch.
+
 property "committing a hold sells it without touching what is available" {
 	for all run: History[Inventory] {
 		expect run.all((s) => s.call is Commit(_) implies s.new.available == s.old.available)
+	}
+}
+
+// A claim across steps: what is available never exceeds what restocks and
+// deliveries have brought in, up to and including the step. `run.upTo(s)` is
+// the run before `s`, so `s` is added to it. A delivery counts once, the first
+// time its id arrives, since `receive` ignores a repeat.
+
+property "stock is never made from nothing" {
+	for all run: History[Inventory] {
+		expect run.all((s) => {
+			let through = run.upTo(s).append(s)
+			let stocked = through.fold(0, (n, p) => n + match p.call {
+				Restock(q) => q,
+				Receive(d, q) => if run.upTo(p).any((e) => match e.call {
+					Receive(seen, _) => seen == d,
+					_ => false,
+				}) {
+					0
+				} else {
+					q
+				},
+				_ => 0,
+			})
+			s.new.available <= stocked
+		})
 	}
 }
