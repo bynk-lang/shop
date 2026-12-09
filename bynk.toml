@@ -6,14 +6,11 @@ version = "0.1.0"
 # What `bynk test --mutate` leaves alone. Nothing: every survivor is either a
 # gap in the tests or an equivalent mutant worth seeing in the report.
 #
-# Five mutants survive, and no case can kill them. Four weaken a promise the
+# Four mutants survive, and all are equivalent. Each weakens a promise the
 # code keeps with room to spare: an `ensures` of `total` or `fakeCharge`, or
 # `line_is_fixed_once_opened`'s consequent. No passing case can make a weaker
 # `ensures` fail, and no handler comes near the transition, so no `violates`
-# case can be written for it. The fifth weakens `fakeCharge`'s `requires` to
-# let a charge of 0 through. Its only caller passes `Cents`, which starts at
-# 1, and a case can't claim that a function refused its precondition
-# (bynk-lang/bynk#5274). `exclude` names whole declarations, and
+# case can be written for it. `exclude` names whole declarations, and
 # excluding these would drop their bodies' mutants, which are the useful ones
 # (bynk-lang/bynk#5269).
 [test.mutate]

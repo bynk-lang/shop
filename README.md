@@ -179,8 +179,8 @@ state it.
   suites ran. CI publishes it on every pull request, as a report.
 - **Mutation testing** (`bynk test --mutate`) changes `src/` one operator or
   condition at a time and reports the changes no suite noticed. CI publishes
-  the report on every pull request; it is a report, not a gate. The five
-  survivors can't be killed by any case; `bynk.toml` says why.
+  the report on every pull request; it is a report, not a gate. The four
+  survivors are all equivalent; `bynk.toml` says why.
 - **End-to-end scenarios** ([`e2e/scenarios.sh`](e2e/scenarios.sh)) run against
   the four Workers served by `bynk dev`, through
   [`bynk-dev`](https://github.com/bynk-lang/bynk-dev). They place, refuse,
@@ -272,8 +272,9 @@ the tests and noted where it is:
 - **Mutants that weaken a rule survive.** `--mutate` weakens `ensures` and
   `transition` clauses, which no passing case can catch, and `[test.mutate]`
   can't exclude a clause without its declaration's body
-  ([bynk#5269](https://github.com/bynk-lang/bynk/issues/5269)). It weakens
-  `requires` too, and no case can claim a function's precondition refusal
+  ([bynk#5269](https://github.com/bynk-lang/bynk/issues/5269)). A case can't
+  claim a function's precondition refusal by name, so the one that kills a
+  weakened `requires` claims only that the call faults
   ([bynk#5274](https://github.com/bynk-lang/bynk/issues/5274)).
 - **`--smoke` misses the shop's sku routes.** The suite it writes for
   `shop.ledger` names `Sku` without `uses shop.values`, so it does not check,
