@@ -108,6 +108,15 @@ case "an order that was never placed cannot be cancelled" {
 	expect r is Err(_)
 }
 
+case "an opened order that was never placed cannot be cancelled" {
+	let id = orderIdFrom("o9")
+	let _ <- Order(id).open("alice", OrderLine { sku: skuFrom("WDG-0001"), qty: 1, cents: 100 })
+	let r <- Order(id).cancel()
+	expect r is Err(NotPlaced)
+	let o <- Order(id).view()
+	expect o.status is Opened
+}
+
 case "someone else's order is not shown, nor is one never opened" {
 	let id = orderIdFrom("o7")
 	let line = OrderLine {
