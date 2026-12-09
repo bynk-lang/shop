@@ -160,9 +160,11 @@ state it.
 - **`system` suites** (`*_system.bynk`) stand the contexts up as the Workers
   they deploy as and test across the wire: the whole order flow from orders
   through inventory and payments, the payments context with and without the
-  fake processor, the webhook's refusal of an unsigned or forged notice, an
-  event through the ledger's queue into its D1 read model (`D1.peek`), and the
-  sales report over seeded rows (`D1.seed`).
+  fake processor, the webhook's refusal of an unsigned, forged or stale
+  notice, the customer routes' refusal of a missing, forged or expired token,
+  the inventory's delivery queue and sweeper through their real entry points,
+  an event through the ledger's queue into its D1 read model (`D1.peek`), and
+  the sales report over seeded rows (`D1.seed`).
 - **Doc examples** in [`values.bynk`](src/shop/values.bynk)'s `---` docs are
   run as cases, so the examples cannot go stale.
 - **Binding tests** ([`tests/bindings`](tests/bindings)) test the adapter's
