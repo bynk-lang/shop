@@ -102,6 +102,7 @@ bynk test .                                       # every suite, contract and do
 bynk test . --update-snapshots                    # after reviewing a changed snapshot
 node --test tests/bindings/*.test.cjs              # the adapter's binding, after bynk test
 bynk test . --smoke                               # every route, with fabricated arguments
+bynk test . --coverage                            # which lines of src/ ran
 bynk test . --mutate                              # would the tests notice a change?
 bynk dev -- --var AUTH_JWT_SECRET:dev-secret \
   --var PAYMENTS_PROCESSOR:fake --var PAYMENTS_WEBHOOK_SECRET:dev-hook \
@@ -174,9 +175,12 @@ state it.
   `Val` fabricates, and check it answers without a 5xx, refuses a malformed
   body and refuses no credential. The `Sku`'s `@example` is what lets `Val`
   fill a sku.
+- **Coverage** (`bynk test --coverage`) reports which lines of `src/` the
+  suites ran. CI publishes it on every pull request, as a report.
 - **Mutation testing** (`bynk test --mutate`) changes `src/` one operator or
   condition at a time and reports the changes no suite noticed. CI publishes
-  the report on every pull request; it is a report, not a gate.
+  the report on every pull request; it is a report, not a gate. The five
+  survivors at v0.915.0 are all equivalent; `bynk.toml` says why.
 - **End-to-end scenarios** ([`e2e/scenarios.sh`](e2e/scenarios.sh)) run against
   the four Workers served by `bynk dev`, through
   [`bynk-dev`](https://github.com/bynk-lang/bynk-dev). They place, refuse,
@@ -261,6 +265,14 @@ the tests and noted where it is:
   the adapter's provider doesn't get it, so the binding is tested from the
   adapter's own suite
   ([bynk#5253](https://github.com/bynk-lang/bynk/issues/5253)).
+- **Coverage counts the standard library.** The table lists Bynk's own
+  `bynk.bynk`, `cloudflare.bynk` and `types.bynk`, and counts them in the
+  total, so read the `src/` rows
+  ([bynk#5268](https://github.com/bynk-lang/bynk/issues/5268)).
+- **Mutants that weaken a rule survive.** `--mutate` weakens `ensures` and
+  `transition` clauses, which no passing case can catch, and `[test.mutate]`
+  can't exclude a clause without its declaration's body
+  ([bynk#5269](https://github.com/bynk-lang/bynk/issues/5269)).
 - **`--smoke` misses the shop's sku routes.** The suite it writes for
   `shop.ledger` names `Sku` without `uses shop.values`, so it does not check,
   and it writes no suite for `shop.orders`. CI runs the smoke without

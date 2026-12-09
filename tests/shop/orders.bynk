@@ -224,6 +224,42 @@ case "each order is charged its own total" {
 	expect charges.any((c) => c.order == orderIdFrom("o9") && c.amount == 100)
 }
 
+case "an order id already used is refused, and nothing is reserved again" {
+	let _ <- api.PUT("/orders/:id", orderIdFrom("o10"), widgets()) by Customer("alice")
+	let again <- api.PUT("/orders/:id", orderIdFrom("o10"), widgets()) by Customer("alice")
+	expect again is Conflict(_)
+	expect Stock.reserve called once
+}
+
+case "the customer who placed an order sees it, and can cancel it once" {
+	let _ <- api.PUT("/orders/:id", orderIdFrom("o11"), widgets()) by Customer("alice")
+	let seen <- api.GET("/orders/:id", orderIdFrom("o11")) by Customer("alice")
+	expect seen is Ok(v)
+	expect v.status == "placed"
+	let r <- api.POST("/orders/:id/cancel", orderIdFrom("o11")) by Customer("alice")
+	expect r is Ok(c)
+	expect c.status == "cancelled"
+	expect Stock.restock called once with qty == 3
+	expect Events.emit[OrderCancelled] called once
+	let again <- api.POST("/orders/:id/cancel", orderIdFrom("o11")) by Customer("alice")
+	expect again is Conflict(_)
+	expect Stock.restock called once
+}
+
+case "someone else's order can't be cancelled, and its stock stays sold" {
+	let _ <- api.PUT("/orders/:id", orderIdFrom("o12"), widgets()) by Customer("alice")
+	let r <- api.POST("/orders/:id/cancel", orderIdFrom("o12")) by Customer("bob")
+	expect r is NotFound
+	expect Stock.restock never called
+	expect Events.emit[OrderCancelled] never called
+}
+
+case "an admin restocks a sku" {
+	let r <- api.PUT("/stock/:sku", skuFrom("WDG-0001"), StockRequest { qty: 5 }) by Admin("root")
+	expect r is Ok(10)
+	expect Stock.restock called once with qty == 5
+}
+
 case "a visitor sees only whether a product is in stock" {
 	let some <- api.GET("/stock/:sku", skuFrom("WDG-0001")) by Visitor
 	expect some is Ok(InStock)
