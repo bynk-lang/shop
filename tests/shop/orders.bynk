@@ -229,6 +229,7 @@ case "an order id already used is refused, and nothing is reserved again" {
 	let again <- api.PUT("/orders/:id", orderIdFrom("o10"), widgets()) by Customer("alice")
 	expect again is Conflict(_)
 	expect Stock.reserve called once
+	expect Pay.authorise called once
 }
 
 case "the customer who placed an order sees it, and can cancel it once" {
