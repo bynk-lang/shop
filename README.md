@@ -123,9 +123,11 @@ state it.
 - **Unit tests** ([`tests/shop`](tests/shop)) drive the agents and services
   in process: stock arithmetic and the refusal that keeps it non-negative
   (`violates available_non_negative`, from a seeded record no handler could
-  reach), holds and the sweeper (with a stubbed `Clock`, `returns each`, and a
-  scheduled time), every transition of the order's state machine, the fake
-  processor's limit, the real path with `Gateway` stubbed, a processor that
+  reach), holds and the sweeper (on the harness clock, moved with `advance Clock`,
+  and a scheduled time), every transition of the order's state machine, the fake
+  processor's limit, the real path with `Gateway` stubbed, the adapter's binding with `Fetch`
+  stubbed (what it makes of each answer the processor's API can give, as the
+  binding tests below check in TypeScript), a processor that
   answers late or never (`after`, `never`, on virtual time), a gateway that
   faults (`faults`), and the payment's webhook transitions and replay guard,
   read from a real notice in [`fixtures/`](fixtures/processor). The orders
@@ -240,6 +242,16 @@ the tests and noted where it is:
   helper functions name another context's type, it emits TypeScript that does
   not compile, so the read model's failure case has a file of its own
   ([bynk#5205](https://github.com/bynk-lang/bynk/issues/5205)).
+- **An adapter's suite can't observe its capabilities.** In
+  `tests/shop/gateway.bynk`, `expect Fetch.send called …` emits TypeScript
+  that does not compile, so the suite checks what the binding returns and
+  leaves the request it sends to the binding tests
+  ([bynk#5254](https://github.com/bynk-lang/bynk/issues/5254)).
+- **A stub of `Fetch` from the payments suite never reaches the gateway.**
+  The checker accepts it, since `Fetch` is reached through the adapter, but
+  the adapter's provider doesn't get it, so the binding is tested from the
+  adapter's own suite
+  ([bynk#5253](https://github.com/bynk-lang/bynk/issues/5253)).
 - **`--smoke` misses the shop's sku routes.** The suite it writes for
   `shop.ledger` names `Sku` without `uses shop.values`, so it does not check,
   and it writes no suite for `shop.orders`. CI runs the smoke without
