@@ -145,10 +145,12 @@ state it.
 - **Properties** (`property … for all`) state claims over every order line: a
   smaller order is accepted whenever a larger one is, and the sku does not
   change the total.
+- **Transitions** on `Order` refuse any commit that moves an order out of a
+  final state, cancels one that was never placed, or changes an opened
+  order's owner or line. Every case inherits them.
 - **History properties** (`for all run: History[…]`) drive random runs of the
-  `Order` and `Inventory` agents' real handlers: an order is cancelled only
-  after it was placed, and only a reservation takes stock out of what is
-  available.
+  `Inventory` agent's real handlers: only a reservation takes stock out of
+  what is available, and across a run, stock is never made from nothing.
 - **Snapshots** ([`snapshots/`](snapshots/tests/shop)) pin a placed order's view
   and the ledger's totals whole. A changed one fails until it is reviewed and
   recorded with `--update-snapshots`.
@@ -227,6 +229,11 @@ the tests and noted where it is:
   `available` but not the `Map` of holds, so the inventory's history
   properties are about which handlers move `available`, not about the stock
   on hand being conserved.
+- **A history's calls never refer to each other.** Each generated call's
+  arguments are drawn on their own, so a `commit` or `release` almost never
+  names an order an earlier `reserve` held. The history properties pass
+  without exercising those branches; cases cover them
+  ([bynk#5262](https://github.com/bynk-lang/bynk/issues/5262)).
 - **The runner doesn't attack a contract on a function that takes a record.**
   `total` takes an `OrderLine`, so the run has a `contract fakeCharge` line
   and no `contract total`, and nothing says why. `total`'s `ensures` are

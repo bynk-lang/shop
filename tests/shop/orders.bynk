@@ -253,19 +253,3 @@ property "the total does not depend on the sku" {
 		expect total(l) == total({ ...l, sku: other })
 	}
 }
-
-// Claims over every run of the order's handlers.
-
-property "an order is only cancelled after it was placed" {
-	for all run: History[Order] {
-		expect run.all((s) => (s.new.status is Cancelled && !(s.old.status is Cancelled))
-			implies s.old.status is Placed)
-	}
-}
-
-property "an order's owner and line never change once it is opened" {
-	for all run: History[Order] {
-		expect run.all((s) => !(s.old.line is None)
-			implies (s.new.line == s.old.line && s.new.owner == s.old.owner))
-	}
-}

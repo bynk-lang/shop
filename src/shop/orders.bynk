@@ -96,8 +96,9 @@ type Snapshot = {
 ---
 One order, keyed by the id the customer chose, so placing the same id twice
 cannot place it twice. The agent owns the order's state and the rules for
-moving it; it calls no other context. Rejected and cancelled are final: the
-two transitions refuse any commit that would move an order out of either.
+moving it; it calls no other context. Rejected and cancelled are final, an
+order is cancelled only once it was placed, and an opened order's owner and
+line never change: the transitions refuse any commit that would break one.
 The `api` service below coordinates the inventory, the payment and the
 events, because those are cross-context calls.
 ---
@@ -113,6 +114,12 @@ agent Order {
 
 	transition cancelled_is_final:
 		old.status is Cancelled implies new.status is Cancelled
+
+	transition cancelled_only_once_placed:
+		(new.status is Cancelled && !(old.status is Cancelled)) implies old.status is Placed
+
+	transition line_is_fixed_once_opened:
+		!(old.line is None) implies (new.line == old.line && new.owner == old.owner)
 
 	on call open(who: String, wanted: OrderLine) -> Effect[Result[(), OrderError]] {
 		match status {
