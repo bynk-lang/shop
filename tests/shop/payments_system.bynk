@@ -14,7 +14,7 @@ suite shop.payments as system {
 		expect r is Ok("fake_o1")
 	}
 
-	case "an unsigned or forged notice is refused at the boundary" {
+	case "an unsigned, forged or stale notice is refused at the boundary" {
 		let n = WebhookEvent {
 			id: "evt_1",
 			event: "payment.captured",
@@ -22,7 +22,9 @@ suite shop.payments as system {
 		}
 		let none <- webhooks.POST("/webhooks/processor", n) by Nobody
 		let forged <- webhooks.POST("/webhooks/processor", n) by Forged
+		let stale <- webhooks.POST("/webhooks/processor", n) by Stale
 		expect none is Rejected(Unauthorized)
 		expect forged is Rejected(Unauthorized)
+		expect stale is Rejected(Unauthorized)
 	}
 }
