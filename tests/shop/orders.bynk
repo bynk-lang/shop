@@ -211,8 +211,8 @@ case "each order is charged its own total" {
 	}) by Customer("bob")
 	let charges = trace(Pay.authorise)
 	expect charges.length() == 2
-	expect charges.any((c) => c.amount == 7500)
-	expect charges.any((c) => c.amount == 100)
+	expect charges.any((c) => c.order == orderIdFrom("o8") && c.amount == 7500)
+	expect charges.any((c) => c.order == orderIdFrom("o9") && c.amount == 100)
 }
 
 case "a visitor sees only whether a product is in stock" {
