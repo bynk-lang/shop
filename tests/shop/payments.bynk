@@ -29,11 +29,10 @@ case "the limit itself is approved" {
 
 // No caller can charge nothing: `authorise` takes `Cents`, which starts
 // at 1. The provider takes a plain `Int`, so this reaches it directly, and
-// the fake's `requires` refuses the charge. A case can't claim that
-// refusal by name (bynk-lang/bynk#5274), so it claims the fault.
+// the fake's `requires` refuses the charge, and the case names that refusal.
 case "the fake refuses a charge of nothing" {
 	stub Secrets.get("PAYMENTS_PROCESSOR") returns Some(Secret.of("fake"))
-	expect Processor.charge("o1", 0) faults
+	expect Processor.charge("o1", 0) violates fakeCharge.a_charge_is_positive
 }
 
 // The real processor, through the `shop.gateway` adapter, stubbed at its seam.
@@ -140,10 +139,7 @@ case "a processor that does not answer in time is unavailable" {
 	stub Gateway.authorise(_, _) returns Ok("auth_late") after 30.seconds
 	let r <- authorise.call(orderIdFrom("o1"), 2500) by Caller("shop.orders")
 	expect r is Err(PayError.Unavailable)
-	// Not yet `expect Logger.error called once with msg == "processor timed out for
-	// o1"`: at v0.915.0 an observation after `within` has timed out on a stub one
-	// provider down (`Gateway`, under `CardProcessor`) never finishes
-	// (bynk-lang/bynk#5206).
+	expect Logger.error called once with msg == "processor timed out for o1"
 	let p <- Payment("auth_late").view()
 	expect p.status == "unknown"
 }

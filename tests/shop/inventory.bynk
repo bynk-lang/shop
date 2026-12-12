@@ -197,11 +197,6 @@ property "only a restock, a delivery or a release puts stock back" {
 	}
 }
 
-// At v0.915.0 a run's calls are drawn independently, so a generated `commit`
-// or `release` almost never names an order an earlier `reserve` held, and
-// takes its `None` branch (bynk-lang/bynk#5262). The case "a committed hold is
-// sold: releasing it afterwards returns nothing" covers the held branch.
-
 property "committing a hold sells it without touching what is available" {
 	for all run: History[Inventory] {
 		expect run.all((s) => s.call is Commit(_) implies s.new.available == s.old.available)
