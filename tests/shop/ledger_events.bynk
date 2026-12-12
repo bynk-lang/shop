@@ -85,7 +85,11 @@ case "a sku that has sold nothing has no sales" {
 // `migrate from 1` step carries them into one `Totals`.
 
 case "books stored as three cells load as one total, and count on from it" {
-	seed Books("main") raw "{\"__v\":1,\"orders\":2,\"units\":5,\"cents\":9000}"
+	seed Books("main") at 1 {
+		orders: 2,
+		units: 5,
+		cents: 9000,
+	}
 	let before <- Books("main").totals()
 	expect before == Totals { orders: 2, units: 5, cents: 9000 }
 	let _ <- OnPlaced.event(placed("o9", 1, 1000), envelope("evt_9"))
