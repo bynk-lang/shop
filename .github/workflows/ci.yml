@@ -26,9 +26,8 @@ jobs:
       # the out/out-js/ build that `bynk test` (above) leaves behind.
       - name: Binding tests
         run: node --test tests/bindings/*.test.cjs
-      # Which lines of src/ no suite runs. A report, not a gate: the table lists
-      # the standard library's files too, and counts them in the total
-      # (bynk-lang/bynk#5268), so read the src/ rows.
+      # Which lines of src/ no suite runs, system cases included. A report, not
+      # a gate.
       - name: Coverage report
         run: |
           set -o pipefail
@@ -41,11 +40,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       # Every HTTP route, called with arguments `Val` fabricates: it answers
       # without a 5xx, refuses a malformed body, and refuses no credential.
-      # Not yet required: at v0.915.0 `--smoke` writes a suite for shop.ledger
-      # that does not check (it names `Sku` without `uses shop.values`) and
-      # none for shop.orders (bynk-lang/bynk#5204).
       - name: Smoke test
-        continue-on-error: true
         run: bynk test . --smoke
       # Which small changes to src/ no suite notices. A report, not a gate:
       # `--mutate` exits 0 when mutants survive, and the survivors are listed

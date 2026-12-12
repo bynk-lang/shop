@@ -179,8 +179,8 @@ state it.
   suites ran. CI publishes it on every pull request, as a report.
 - **Mutation testing** (`bynk test --mutate`) changes `src/` one operator or
   condition at a time and reports the changes no suite noticed. CI publishes
-  the report on every pull request; it is a report, not a gate. The four
-  survivors are all equivalent; `bynk.toml` says why.
+  the report on every pull request; it is a report, not a gate. No mutant
+  survives.
 - **End-to-end scenarios** ([`e2e/scenarios.sh`](e2e/scenarios.sh)) run against
   the four Workers served by `bynk dev`, through
   [`bynk-dev`](https://github.com/bynk-lang/bynk-dev). They place, refuse,
@@ -228,59 +228,12 @@ history has them.)
   each one for its stale holds. That is fine at this size; a large catalogue
   would want an index of skus with open holds.
 
-The testing surface had these rough edges at v0.915.0, each worked around in
-the tests and noted where it is:
+The testing surface has one rough edge the tests work around:
 
 - **A history sees only `Cell` fields.** A `History[Inventory]` step carries
   `available` but not the `Map` of holds, so the inventory's history
   properties are about which handlers move `available`, not about the stock
   on hand being conserved.
-- **A history's calls never refer to each other.** Each generated call's
-  arguments are drawn on their own, so a `commit` or `release` almost never
-  names an order an earlier `reserve` held. The history properties pass
-  without exercising those branches; cases cover them
-  ([bynk#5262](https://github.com/bynk-lang/bynk/issues/5262)).
-- **The runner doesn't attack a contract on a function that takes a record.**
-  `total` takes an `OrderLine`, so the run has a `contract fakeCharge` line
-  and no `contract total`, and nothing says why. `total`'s `ensures` are
-  checked at the calls the tests make, and the `OrderLine` properties make
-  those calls with generated lines
-  ([bynk#5214](https://github.com/bynk-lang/bynk/issues/5214)).
-- **An observation after `within` times out can hang.** When the stub that
-  makes it time out is one provider down (`Gateway`, under `CardProcessor`),
-  a following `expect Logger.error called …` never finishes, so the late
-  processor's case checks the answer and leaves the log line unchecked
-  ([bynk#5206](https://github.com/bynk-lang/bynk/issues/5206)).
-- **A case-scoped `D1` stub breaks a suite's helpers.** In a suite whose
-  helper functions name another context's type, it emits TypeScript that does
-  not compile, so the read model's failure case has a file of its own
-  ([bynk#5205](https://github.com/bynk-lang/bynk/issues/5205)).
-- **An adapter's suite can't observe its capabilities.** In
-  `tests/shop/gateway.bynk`, `expect Fetch.send called …` emits TypeScript
-  that does not compile, so the suite checks what the binding returns and
-  leaves the request it sends to the binding tests
-  ([bynk#5254](https://github.com/bynk-lang/bynk/issues/5254)).
-- **A stub of `Fetch` from the payments suite never reaches the gateway.**
-  The checker accepts it, since `Fetch` is reached through the adapter, but
-  the adapter's provider doesn't get it, so the binding is tested from the
-  adapter's own suite
-  ([bynk#5253](https://github.com/bynk-lang/bynk/issues/5253)).
-- **Coverage counts the standard library.** The table lists Bynk's own
-  `bynk.bynk`, `cloudflare.bynk` and `types.bynk`, and counts them in the
-  total, so read the `src/` rows
-  ([bynk#5268](https://github.com/bynk-lang/bynk/issues/5268)).
-- **Mutants that weaken a rule survive.** `--mutate` weakens `ensures` and
-  `transition` clauses, which no passing case can catch, and `[test.mutate]`
-  can't exclude a clause without its declaration's body
-  ([bynk#5269](https://github.com/bynk-lang/bynk/issues/5269)). A case can't
-  claim a function's precondition refusal by name, so the one that kills a
-  weakened `requires` claims only that the call faults
-  ([bynk#5274](https://github.com/bynk-lang/bynk/issues/5274)).
-- **`--smoke` misses the shop's sku routes.** The suite it writes for
-  `shop.ledger` names `Sku` without `uses shop.values`, so it does not check,
-  and it writes no suite for `shop.orders`. CI runs the smoke without
-  requiring it to pass until that is fixed
-  ([bynk#5204](https://github.com/bynk-lang/bynk/issues/5204)).
 
 ## Deploying
 
