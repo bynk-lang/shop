@@ -2,6 +2,7 @@ suite shop.ledger
 
 consumes shop.orders { OrderPlaced, OrderCancelled }
 consumes bynk { EventEnvelope }
+consumes bynk.cloudflare { SqlError }
 
 // The subscribers, given events as the queue would deliver them. Each case
 // has its own in-memory D1 database, with migrations/shop-ledger-sales
@@ -95,4 +96,33 @@ case "books stored as three cells load as one total, and count on from it" {
 case "books from a newer build fault on load rather than be guessed at" {
 	seed Books("main") raw "{\"__v\":99,\"totals\":{\"orders\":1,\"units\":1,\"cents\":1}}"
 	expect Books("main").totals() faults
+}
+
+// The read model failing under the subscriber: the case stubs the one `D1`
+// operation, and the books count the order all the same.
+
+case "a sale that cannot be recorded is logged, and the books still count it" {
+	stub Sales.run(_, _) returns Err(Failed("disk I/O error"))
+	let _ <- OnPlaced.event(placed("o1", 3, 2500), envelope("evt_1"))
+	expect Logger.error called once with msg == "sale o1 was not recorded"
+	let t <- Books("main").totals()
+	expect t.orders == 1
+}
+
+case "a cancellation that cannot be recorded is logged, and the books still count it" {
+	stub Sales.run(_, _) returns Err(Failed("disk I/O error"))
+	let _ <- OnPlaced.event(placed("o1", 3, 2500), envelope("evt_1"))
+	let _ <- OnCancelled.event(
+		OrderCancelled {
+			orderId: orderIdFrom("o1"),
+			sku: skuFrom("WDG-0001"),
+			qty: 3,
+			cents: 2500,
+		},
+		envelope("evt_2")
+	)
+	expect Logger.error called 2 times
+	expect Logger.error called with msg == "cancellation of o1 was not recorded"
+	let t <- Books("main").totals()
+	expect t == Totals { orders: 0, units: 0, cents: 0 }
 }

@@ -73,9 +73,8 @@ type OrderLine = {
 What the order comes to. The total must itself be a `Cents`, so an order over
 100,000.00 is refused before any stock is reserved or card charged.
 
-The two `ensures` say exactly that, and a test build checks them at every
-call. The runner can't yet attack them with generated lines, since `total`
-takes a record (bynk-lang/bynk#5214), so the properties in the tests do that.
+The two `ensures` say exactly that. A test build checks them at every call,
+and the runner attacks them with generated lines.
 ---
 fn total(line: OrderLine) -> Result[Cents, OrderError]
 	ensures is_the_product: result is Ok(t) implies t == line.qty * line.cents
