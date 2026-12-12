@@ -140,9 +140,8 @@ state it.
   with `deliveries.message(…)`: `stock-deliveries` is fed by the warehouse's own
   Worker, so nothing in this repository sends to it.
 - **Contracts** (`ensures` on `total` and `fakeCharge`) are checked at every
-  call in a test build. `bynk test` also generates inputs and attacks
-  `fakeCharge`'s; `total`'s are exercised by the `OrderLine` properties below
-  (see "What Bynk can't do for this yet").
+  call in a test build, and `bynk test` also generates inputs and attacks
+  both, drawing whole `OrderLine`s for `total`.
 - **Properties** (`property … for all`) state claims over every order line: a
   smaller order is accepted whenever a larger one is, and the sku does not
   change the total.
