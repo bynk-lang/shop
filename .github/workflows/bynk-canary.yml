@@ -39,7 +39,7 @@ jobs:
     name: Canary
     needs: e2e
     if: ${{ !cancelled() }}
-    uses: bynk-lang/.github/.github/workflows/canary.yml@73bff63e062f600fc54a7800838c11b8fd76a224 # bynk-lang/.github#55, after v1.1.3
+    uses: bynk-lang/.github/.github/workflows/canary.yml@c0eded577f6d1b80f50b3e4c4d112a51198d3ff7 # bynk-lang/.github#55, after v1.1.3
     with:
       version: ${{ github.event.client_payload.version || inputs.version || 'latest' }}
       upstream-result: ${{ needs.e2e.result }}
