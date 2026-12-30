@@ -224,8 +224,15 @@ history has them.)
   stands until the processor lets it lapse.
 - **The sweeper visits every sku.** Durable Objects can't be listed, so a
   `Catalogue` agent records each sku that has been stocked, and every run asks
-  each one for its stale holds. That is fine at this size; a large catalogue
-  would want an index of skus with open holds.
+  each one for its stale holds: one Durable Object call per sku ever stocked,
+  plus one to the `Catalogue`. That is fine at this size, but Cloudflare
+  [limits the calls](https://developers.cloudflare.com/workers/platform/limits/#subrequests)
+  one run can make to its own services: 1,000 on the free plan, and 10,000 by
+  default on the paid one. A run that reaches the limit fails. The holds it has
+  already released stay released, but every run visits the skus in the order
+  they were first stocked, so the newest would never be swept and their stale
+  holds would keep units off sale. A large catalogue would want an index of
+  skus with open holds.
 
 The testing surface has one rough edge the tests work around:
 

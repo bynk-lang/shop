@@ -247,6 +247,14 @@ case "the customer who placed an order sees it, and can cancel it once" {
 	expect Stock.restock called once
 }
 
+case "someone else's order is a 404, as is one that doesn't exist" {
+	let _ <- api.PUT("/orders/:id", orderIdFrom("o13"), widgets()) by Customer("alice")
+	let theirs <- api.GET("/orders/:id", orderIdFrom("o13")) by Customer("bob")
+	expect theirs is NotFound
+	let none <- api.GET("/orders/:id", orderIdFrom("o14")) by Customer("alice")
+	expect none is NotFound
+}
+
 case "someone else's order can't be cancelled, and its stock stays sold" {
 	let _ <- api.PUT("/orders/:id", orderIdFrom("o12"), widgets()) by Customer("alice")
 	let r <- api.POST("/orders/:id/cancel", orderIdFrom("o12")) by Customer("bob")

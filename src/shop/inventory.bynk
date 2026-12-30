@@ -25,14 +25,6 @@ type Hold = {
 }
 
 ---
-A hold the sweeper has found too old, with the order it was made for.
----
-type Stale = {
-	order: OrderId,
-	qty: Int,
-}
-
----
 How long a hold may stand before the sweeper releases it. Placing an order
 takes a second or two, so a hold this old belongs to a request that died
 between `reserve` and `commit` or `release`.
@@ -67,7 +59,7 @@ agent Inventory {
 		available >= 0
 
 	on call restock(qty: Quantity) -> Effect[Int] {
-		let _ <- available.update((v) => v + qty)
+		do available.update((v) => v + qty)
 		available
 	}
 
@@ -75,15 +67,13 @@ agent Inventory {
 		let already <- holds.contains(orderRef(order))
 		if already {
 			Ok(())
+		} else if available < qty {
+			Err(Insufficient)
 		} else {
-			if available < qty {
-				Err(Insufficient)
-			} else {
-				let now <- Clock.now()
-				let _ <- available.update((v) => v - qty)
-				let _ <- holds.put(orderRef(order), Hold { order: order, qty: qty, at: now })
-				Ok(())
-			}
+			let at <- Clock.now()
+			do available.update((v) => v - qty)
+			do holds.put(orderRef(order), Hold { order, qty, at })
+			Ok(())
 		}
 	}
 
@@ -95,33 +85,23 @@ agent Inventory {
 		if seen {
 			available
 		} else {
-			let _ <- received.append(delivery)
-			let _ <- available.update((v) => v + qty)
+			do received.append(delivery)
+			do available.update((v) => v + qty)
 			available
 		}
 	}
 
 	on call commit(order: OrderId) -> Effect[Result[(), HoldError]] {
-		let held <- holds.get(orderRef(order))
-		match held {
-			None => Err(NoHold),
-			Some(_) => {
-				let _ <- holds.remove(orderRef(order))
-				Ok(())
-			},
-		}
+		let Some(_) <- holds.get(orderRef(order)) else { Err(NoHold) }
+		do holds.remove(orderRef(order))
+		Ok(())
 	}
 
 	on call release(order: OrderId) -> Effect[Int] {
-		let held <- holds.get(orderRef(order))
-		match held {
-			None => available,
-			Some(h) => {
-				let _ <- holds.remove(orderRef(order))
-				let _ <- available.update((v) => v + h.qty)
-				available
-			},
-		}
+		let Some(h) <- holds.get(orderRef(order)) else { available }
+		do holds.remove(orderRef(order))
+		do available.update((v) => v + h.qty)
+		available
 	}
 
 	---
@@ -129,13 +109,10 @@ agent Inventory {
 	units that came back.
 	---
 	on call releaseStale(cutoff: Instant) -> Effect[Int] {
-		let stale <- holds.entries.filter((e) => e.value.at < cutoff).map((e) => Stale {
-			order: e.value.order,
-			qty: e.value.qty,
-		}).collect()
+		let stale <- holds.values.filter((h) => h.at < cutoff).collect()
 		let units = stale.fold(0, (n, h) => n + h.qty)
-		let _ <- stale.foldEff((), (done, h) => holds.remove(orderRef(h.order)))
-		let _ <- available.update((v) => v + units)
+		do stale.forEach((h) => holds.remove(orderRef(h.order)))
+		do available.update((v) => v + units)
 		units
 	}
 
@@ -158,7 +135,7 @@ agent Catalogue {
 	store skus: Map[String, Sku]
 
 	on call add(sku: Sku) -> Effect[()] {
-		let _ <- skus.put(skuRef(sku), sku)
+		do skus.put(skuRef(sku), sku)
 	}
 
 	on call all() -> Effect[List[Sku]] {
@@ -174,7 +151,7 @@ is asking and nobody else can claim to be a context.
 ---
 service restock {
 	on call(sku: Sku, qty: Quantity) -> Effect[Int] by c: Caller {
-		let _ <- Catalogue("all").add(sku)
+		do Catalogue("all").add(sku)
 		Inventory(sku).restock(qty)
 	}
 }
@@ -252,7 +229,7 @@ service deliveries from queue("stock-deliveries") {
 	}
 
 	on message(d: Delivery) -> Effect[QueueResult] by Producer {
-		let _ <- Catalogue("all").add(d.sku)
+		do Catalogue("all").add(d.sku)
 		let _ <- Inventory(d.sku).receive(d.id, d.qty)
 		Ack
 	}

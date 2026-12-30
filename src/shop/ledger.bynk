@@ -56,7 +56,7 @@ agent Books {
 	}
 
 	on call placed(qty: Int, amount: Int) -> Effect[()] {
-		let _ <- totals.update((t) => Totals {
+		do totals.update((t) => Totals {
 			orders: t.orders + 1,
 			units: t.units + qty,
 			cents: t.cents + amount,
@@ -64,7 +64,7 @@ agent Books {
 	}
 
 	on call cancelled(qty: Int, amount: Int) -> Effect[()] {
-		let _ <- totals.update((t) => Totals {
+		do totals.update((t) => Totals {
 			orders: t.orders - 1,
 			units: t.units - qty,
 			cents: t.cents - amount,
@@ -143,7 +143,7 @@ retry (see the README's "What Bynk can't do for this yet").
 service OnPlaced from Events(OrderPlaced) {
 	on event(e: OrderPlaced, env: EventEnvelope) -> Effect[()] given Idempotency, Logger, Sales {
 		let Claim.Claimed <- Idempotency.claim(env.eventId, 7.days) else { () }
-		let _ <- Books("main").placed(e.qty, e.qty * e.cents)
+		do Books("main").placed(e.qty, e.qty * e.cents)
 		let r <- recordSale(e)
 		do if r is Err(_) { Logger.error("sale \(orderRef(e.orderId)) was not recorded") }
 	}
@@ -152,7 +152,7 @@ service OnPlaced from Events(OrderPlaced) {
 service OnCancelled from Events(OrderCancelled) {
 	on event(e: OrderCancelled, env: EventEnvelope) -> Effect[()] given Idempotency, Logger, Sales {
 		let Claim.Claimed <- Idempotency.claim(env.eventId, 7.days) else { () }
-		let _ <- Books("main").cancelled(e.qty, e.qty * e.cents)
+		do Books("main").cancelled(e.qty, e.qty * e.cents)
 		let r <- recordCancellation(e)
 		do if r is Err(_) {
 			Logger.error("cancellation of \(orderRef(e.orderId)) was not recorded")
