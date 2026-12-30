@@ -146,6 +146,8 @@ agent Order {
 		}
 	}
 
+	// `if` rather than `let … else`, which draws a false warning about the
+	// transitions (bynk-lang/bynk#5743).
 	on call cancel() -> Effect[Result[(), OrderError]] {
 		if status is Placed {
 			status := Cancelled
@@ -155,6 +157,8 @@ agent Order {
 		}
 	}
 
+	// Each field is spelt out because the shorthand (`status`, for
+	// `status: status`) doesn't work for a stored cell yet (bynk-lang/bynk#5742).
 	on call view() -> Effect[Snapshot] {
 		Snapshot {
 			status: status,

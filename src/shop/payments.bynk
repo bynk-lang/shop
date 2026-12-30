@@ -120,6 +120,8 @@ agent Payment {
 		}
 	}
 
+	// `order: order` because the shorthand doesn't work for a stored cell yet
+	// (bynk-lang/bynk#5742).
 	on call view() -> Effect[PaymentView] {
 		PaymentView {
 			status: label(status),
