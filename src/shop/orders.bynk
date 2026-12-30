@@ -1,9 +1,9 @@
 context shop.orders
 
 uses shop.values
+consumes bynk { Events, Logger }
 consumes shop.inventory as Stock
 consumes shop.payments as Pay
-consumes bynk { Events, Logger }
 exports transparent { OrderPlaced, OrderCancelled }
 
 ---
