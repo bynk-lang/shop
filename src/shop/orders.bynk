@@ -315,32 +315,24 @@ service api from http {
 		given Events
 	{
 		let o <- Order(id).view()
-		match shown(id, o, c.identity) {
-			None => NotFound,
-			Some(v) => {
-				let r <- Order(id).cancel()
-				match r {
-					Err(_) => Conflict("only a placed order can be cancelled"),
-					Ok(_) => {
-						let _ <- Stock.restock(v.sku, v.qty)
-						let _ <- Events.emit[OrderCancelled](OrderCancelled {
-							orderId: id,
-							sku: v.sku,
-							qty: v.qty,
-							cents: v.cents,
-						})
-						Ok(OrderView {
-							id: id,
-							status: "cancelled",
-							owner: v.owner,
-							sku: v.sku,
-							qty: v.qty,
-							cents: v.cents,
-						})
-					},
-				}
-			},
-		}
+		let Some(v) = shown(id, o, c.identity) else { NotFound }
+		let r <- Order(id).cancel()
+		let Ok(_) = r else { Conflict("only a placed order can be cancelled") }
+		let _ <- Stock.restock(v.sku, v.qty)
+		let _ <- Events.emit[OrderCancelled](OrderCancelled {
+			orderId: id,
+			sku: v.sku,
+			qty: v.qty,
+			cents: v.cents,
+		})
+		Ok(OrderView {
+			id: id,
+			status: "cancelled",
+			owner: v.owner,
+			sku: v.sku,
+			qty: v.qty,
+			cents: v.cents,
+		})
 	}
 
 	on PUT("/stock/:sku") (sku: Sku, body: StockRequest) -> Effect[HttpResult[Int]] by a: Admin {
