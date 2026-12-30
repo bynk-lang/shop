@@ -232,73 +232,53 @@ service api from http {
 		by c: Customer
 		given Events, Logger
 	{
-		match total(body) {
-			Err(_) => UnprocessableEntity("the order comes to more than 100,000.00"),
-			Ok(t) => {
-				let opened <- Order(id).open(c.identity, body)
-				match opened {
-					Err(_) => Conflict("order already decided"),
-					Ok(_) => {
-						let held <- Stock.reserve(body.sku, id, body.qty)
-						match held {
-							Err(_) => {
-								let _ <- Order(id).reject()
-								Conflict("out of stock")
-							},
-							Ok(_) => {
-								let paid <- Pay.authorise(id, t)
-								match paid {
-									Err(why) => {
-										let _ <- Stock.release(body.sku, id)
-										let _ <- Order(id).reject()
-										match why {
-											Declined => UnprocessableEntity("payment declined"),
-											Unavailable => ServiceUnavailable(
-												"payment unavailable"
-											),
-										}
-									},
-									Ok(_) => {
-										// `Err` means the sweeper released the hold while the payment
-										// was being taken. The stock may already be someone else's, so
-										// the order cannot stand. The authorisation should be voided
-										// too; `Gateway` has no void yet, so for now it is not.
-										let sold <- Stock.commit(body.sku, id)
-										match sold {
-											Err(_) => {
-												let _ <- Order(id).reject()
-												Conflict("reservation expired")
-											},
-											Ok(_) => {
-												let _ <- Order(id).confirm()
-												let _ <- Events.emit[OrderPlaced](OrderPlaced {
-													orderId: id,
-													sku: body.sku,
-													qty: body.qty,
-													cents: body.cents,
-													customer: c.identity,
-												})
-												do Logger
-													.info("placed order for \(t) cents")
-													.detach()
-												Created(OrderView {
-													id: id,
-													status: "placed",
-													owner: c.identity,
-													sku: body.sku,
-													qty: body.qty,
-													cents: body.cents,
-												})
-											},
-										}
-									},
-								}
-							},
-						}
-					},
+		let Ok(t) = total(body) else {
+			UnprocessableEntity("the order comes to more than 100,000.00")
+		}
+		let opened <- Order(id).open(c.identity, body)
+		let Ok(_) = opened else { Conflict("order already decided") }
+		let held <- Stock.reserve(body.sku, id, body.qty)
+		let Ok(_) = held else {
+			let _ <- Order(id).reject()
+			Conflict("out of stock")
+		}
+		let paid <- Pay.authorise(id, t)
+		let Ok(_) = paid else match {
+			Err(why) => {
+				let _ <- Stock.release(body.sku, id)
+				let _ <- Order(id).reject()
+				match why {
+					Declined => UnprocessableEntity("payment declined"),
+					Unavailable => ServiceUnavailable("payment unavailable"),
 				}
 			},
 		}
+		// `Err` means the sweeper released the hold while the payment was being
+		// taken. The stock may already be someone else's, so the order cannot
+		// stand. The authorisation should be voided too; `Gateway` has no void
+		// yet, so for now it is not.
+		let sold <- Stock.commit(body.sku, id)
+		let Ok(_) = sold else {
+			let _ <- Order(id).reject()
+			Conflict("reservation expired")
+		}
+		let _ <- Order(id).confirm()
+		let _ <- Events.emit[OrderPlaced](OrderPlaced {
+			orderId: id,
+			sku: body.sku,
+			qty: body.qty,
+			cents: body.cents,
+			customer: c.identity,
+		})
+		do Logger.info("placed order for \(t) cents").detach()
+		Created(OrderView {
+			id: id,
+			status: "placed",
+			owner: c.identity,
+			sku: body.sku,
+			qty: body.qty,
+			cents: body.cents,
+		})
 	}
 
 	on GET("/orders/:id") (id: OrderId) -> Effect[HttpResult[OrderView]] by c: Customer {
